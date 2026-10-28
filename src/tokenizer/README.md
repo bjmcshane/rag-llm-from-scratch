@@ -1,14 +1,14 @@
 # src/tokenizer/
 
 Baseline byte-level BPE tokenizer in plain Python, plus scripts to train it on Common Crawl and
-compare it with GPT-2 (`tiktoken`). It's the readable reference implementation; per
+compare it with GPT-2 (`tiktoken`). [src/one_doc.py](../one_doc.py) uses it to tokenize a
+single Common Crawl doc end to end. It's the readable reference implementation; per
 [RUST_PYTHON.md](../../RUST_PYTHON.md) the fast version will be a Rust port tested against it.
 
 | File | What it does |
 |---|---|
 | `bpe.py` | `BPETokenizer`: train, encode, decode, save/load |
 | `train_bpe.py` | Collect a sample of clean CC docs, train a vocab, compare with GPT-2 on held-out docs |
-| `one_doc.py` | Find one clean CC doc, tokenize it with GPT-2 and our BPE, write ids to disk |
 
 ## How the BPE works
 
@@ -37,7 +37,7 @@ few thousand merges; a heap and a Rust port are the next steps when the corpus g
 ## Usage
 
 ```python
-from bpe import BPETokenizer
+from tokenizer.bpe import BPETokenizer
 
 tok = BPETokenizer.train(texts, vocab_size=4096)  # texts: any iterable of str
 ids = tok.encode("Hello world<|endoftext|>")
@@ -51,7 +51,7 @@ Saved format (JSON): `pattern`, `merges` as `[[a, b], ...]` in rank order, and `
 ## Scripts
 
 ```bash
-uv run python src/tokenizer/train_bpe.py --n-docs 500 --vocab-size 4096
+uv run --directory src python -m tokenizer.train_bpe --n-docs 500 --vocab-size 4096
 ```
 
 This caches the sample in `data/cc_sample/docs.jsonl` (later runs with a different vocab size
@@ -59,11 +59,12 @@ reuse it), trains on the first 90% of docs, writes `data/tokenizer/bpe_<V>.json`
 chars/token on the held-out 10% for our BPE and GPT-2.
 
 ```bash
-uv run python src/tokenizer/one_doc.py --bpe data/tokenizer/bpe_4096.json
+uv run python src/one_doc.py --bpe data/tokenizer/bpe_4096.json
 ```
 
-This writes `data/one_doc/doc.txt`, `tokens_gpt2.bin`, `tokens_bpe_4096.bin` (`uint16`,
+`src/one_doc.py` writes `data/one_doc/doc.txt`, `tokens_gpt2.bin`, `tokens_bpe_4096.bin` (`uint16`,
 ending in `<|endoftext|>`) and `meta.json`. Read the ids back with
 `np.fromfile(path, dtype=np.uint16)`.
 
-Tests: `tests/test_bpe.py` (`make test`).
+`train_bpe` is a module inside the `tokenizer` package, so it runs with `-m` from `src/`
+(see [src/README.md](../README.md)). Tests: `tests/test_bpe.py` (`make test`).

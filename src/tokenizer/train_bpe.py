@@ -1,6 +1,6 @@
 """Train the baseline BPE on a sample of clean Common Crawl docs and compare it with GPT-2.
 
-    uv run python src/tokenizer/train_bpe.py --n-docs 500 --vocab-size 4096
+    uv run --directory src python -m tokenizer.train_bpe --n-docs 500 --vocab-size 4096
 
 The sample is cached in data/cc_sample/docs.jsonl, so re-training with a different vocab size
 doesn't re-download anything. The last 10% of docs are held out for the comparison.
@@ -8,18 +8,16 @@ doesn't re-download anything. The last 10% of docs are held out for the comparis
 
 import argparse
 import json
-import sys
 import time
 from collections import Counter
 from itertools import islice
 from pathlib import Path
 
 import tiktoken
+from corpus_dedup import Deduper
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data_fetch"))
-from bpe import BPETokenizer  # noqa: E402
-from common_crawl import iter_corpus, scanned, warc_paths  # noqa: E402
-from corpus_dedup import Deduper  # noqa: E402
+from data_fetch.common_crawl import iter_corpus, scanned, warc_paths
+from tokenizer.bpe import BPETokenizer
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 SAMPLE = DATA / "cc_sample" / "docs.jsonl"

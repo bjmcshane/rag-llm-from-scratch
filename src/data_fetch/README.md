@@ -40,7 +40,7 @@ Expect a low keep rate: the first WARC of CC-MAIN-2024-33 is mostly Chinese and 
 and roughly 1 in 15–25 extracted docs survives the English + quality filters.
 
 ```bash
-uv run python src/data_fetch/common_crawl.py
+uv run --directory src python -m data_fetch.common_crawl
 ```
 
 This prints the first 10 clean docs and a breakdown of drop reasons.

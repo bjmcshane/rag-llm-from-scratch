@@ -46,6 +46,7 @@ corpus-dedup = { path = "rust/dedup", editable = true }
 
 [tool.ruff]
 line-length = 100
+src = ["src"]  # sort `data_fetch`, `tokenizer`, ... as first-party imports
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -53,3 +54,4 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]  # import packages as `tokenizer.bpe`, `data_fetch.filters`, ...

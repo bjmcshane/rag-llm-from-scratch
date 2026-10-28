@@ -8,6 +8,7 @@ whole corpus. [RUST_PYTHON.md](RUST_PYTHON.md) explains the split and the order 
 
 | Path | What's there | Status |
 |---|---|---|
+| [src/one_doc.py](src/one_doc.py) | End-to-end: fetch → clean → tokenize one Common Crawl doc | Working |
 | [src/data_fetch/](src/data_fetch/) | Downloaders per source; Common Crawl extraction + filters | Common Crawl working, others are stubs |
 | [src/tokenizer/](src/tokenizer/) | Baseline byte-level BPE (Python) + GPT-2 comparison | Baseline working |
 | [src/training/](src/training/) | Pretraining loop (PyTorch) | Not started |
@@ -30,13 +31,17 @@ make install
 
 ## Quick start
 
-```bash
-uv run python src/tokenizer/train_bpe.py --n-docs 500 --vocab-size 4096
-```
+Pull Common Crawl WARCs, take the first doc that passes the filters, and tokenize it
+(GPT-2 + our BPE). This is the file to hit "Run" on:
 
 ```bash
-uv run python src/tokenizer/one_doc.py
+uv run python src/one_doc.py
 ```
 
-The first collects 500 clean Common Crawl docs and trains a BPE on them; the second cleans one
-fresh doc and tokenizes it with GPT-2 and with that BPE. Open work is tracked in [TODO.md](TODO.md).
+Train the BPE it compares against (500 clean docs, 4096-token vocab):
+
+```bash
+uv run --directory src python -m tokenizer.train_bpe --n-docs 500 --vocab-size 4096
+```
+
+Open work is tracked in [TODO.md](TODO.md).

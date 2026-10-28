@@ -10,7 +10,7 @@ from urllib3.util import Retry
 from warcio.archiveiterator import ArchiveIterator
 from warcio.exceptions import ArchiveLoadFailed
 
-from filters import filter_doc
+from data_fetch.filters import filter_doc
 
 BASE = "https://data.commoncrawl.org/"
 CRAWL = "CC-MAIN-2024-33"

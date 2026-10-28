@@ -1,13 +1,10 @@
-import sys
 from collections import Counter
 from itertools import pairwise
-from pathlib import Path
 
 import pytest
 import regex
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "tokenizer"))
-from bpe import EOT, GPT2_PATTERN, BPETokenizer, merge  # noqa: E402
+from tokenizer.bpe import EOT, GPT2_PATTERN, BPETokenizer, merge
 
 CORPUS = [
     "the cat sat on the mat. the cat ate the rat.",

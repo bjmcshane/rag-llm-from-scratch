@@ -2,26 +2,24 @@
 
 Scans WARC records (moving on to the next WARC file if needed) until a doc survives the
 filters + dedup, then tokenizes it with GPT-2's BPE (tiktoken) as a reference, and with our
-baseline BPE too if one has been trained (src/tokenizer/train_bpe.py). Writes the text and a
+baseline BPE too if one has been trained (tokenizer/train_bpe.py). Writes the text and a
 uint16 token array per tokenizer to data/one_doc/.
 
-    uv run python src/tokenizer/one_doc.py [--bpe data/tokenizer/bpe_4096.json]
+    uv run python src/one_doc.py [--bpe data/tokenizer/bpe_4096.json]
 """
 
 import argparse
 import json
-import sys
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import tiktoken
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data_fetch"))
-from bpe import BPETokenizer  # noqa: E402
-from common_crawl import first_clean_doc, scanned  # noqa: E402
+from data_fetch.common_crawl import first_clean_doc, scanned
+from tokenizer.bpe import BPETokenizer
 
-DATA = Path(__file__).resolve().parents[2] / "data"
+DATA = Path(__file__).resolve().parents[1] / "data"
 OUT = DATA / "one_doc"
 
 
@@ -55,6 +53,6 @@ if __name__ == "__main__":
     if args.bpe.exists():
         meta["n_tokens"][args.bpe.stem] = tokenize(args.bpe.stem, BPETokenizer.load(args.bpe), text)
     else:
-        print(f"(no trained BPE at {args.bpe}; run src/tokenizer/train_bpe.py)")
+        print(f"(no trained BPE at {args.bpe}; train one with tokenizer/train_bpe.py)")
     (OUT / "meta.json").write_text(json.dumps(meta, indent=2))
     print(f"\nwrote {OUT}/")
