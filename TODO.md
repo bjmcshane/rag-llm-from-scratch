@@ -3,6 +3,69 @@
 **End goal:** host this RAG LLM on the in-house Mac mini and call it over HTTP from the portfolio
 website. See [Hosting](#hosting-mac-mini--portfolio-website).
 
+## Roadmap
+
+Stages 1–4 of the standard LLM pipeline (tokenizer, data, base model) work at toy scale. In order:
+
+1. **Evaluation**: fixed tests, so runs can be compared. *Small.* → [Evaluation](#evaluation)
+2. **Scale up the base model**: longer context, 100M+ parameters, rented GPU. *Big.*
+   → [Base model scale-up](#base-model-scale-up), [Data](#data-common-crawl-quality)
+3. **RAG over my documents**: embedding model, chunking, index. Independent of the language model,
+   so it can be built alongside 1–2. *Medium.* → [src/rag/](src/rag/README.md),
+   [Recruiter Q&A](#recruiter-qa-corpus-and-answers)
+4. **Fine-tune to answer from passages**: a base model only continues text; it has to be taught
+   to answer a question from retrieved passages. *Medium.*
+   → [Fine-tuning](#fine-tuning-answering-from-retrieved-passages)
+5. **Export and serve**: safetensors and a streaming HTTP endpoint. *Small.*
+   → [Hosting](#hosting-mac-mini--portfolio-website)
+6. **Pass/fail check, then deploy** to the Mac mini and the portfolio site. *Medium.*
+
+Skipped on purpose: RLHF / DPO / Constitutional AI (not needed for a demo), multi-GPU training,
+and quantization (a 125M–1B model fits on the Mac mini without it).
+
+Reference: `ai-engineering-from-scratch/phases/10-llms-from-scratch/` (lessons 06, 10, 13, 14),
+plus `phases/11-llm-engineering/06-rag` and `phases/05-nlp-foundations-to-advanced/23-chunking-strategies-rag`.
+
+## Evaluation
+
+- [ ] Perplexity on a fixed held-out set, the same every run (lesson 10 of the reference repo).
+- [ ] A fixed list of sample prompts, generated with a fixed seed, saved per run to compare by eye.
+- [ ] Code for it in `src/utils/` and a `make eval` target.
+- [ ] Before each training run, write down the pass/fail thresholds (e.g. val perplexity must beat
+  the deployed model; recruiter test questions must reach X% correct). Deploy only if all pass.
+
+## Base model scale-up
+
+- [ ] Record the Mac mini's chip and memory; they cap the model size.
+- [ ] Pick a target: context (`block_size`) ~1,024, ~100M+ parameters, a vocabulary size, and a
+  token budget (~20 tokens per parameter, so ~2.5B tokens for 125M).
+- [ ] Estimate compute before renting a GPU: 6 × parameters × tokens FLOPs → GPU hours → cost.
+- [ ] Fetch and pack enough data (Common Crawl plus the other sources in `src/data_fetch/`); the
+  Python BPE and packer may be too slow at this size (see RUST_PYTHON.md for porting to Rust).
+- [ ] Optional cheap architecture upgrades first (lesson 14): RMSNorm, SwiGLU, grouped-query attention.
+- [ ] Set up a rented-GPU workflow: copy shards up, train, copy checkpoints back.
+
+Run tracking (lesson 13, scaled down):
+
+- [ ] One folder per run (`data/runs/<name>/`) instead of overwriting `checkpoints/bpe_4096/best.pt`.
+- [ ] A `manifest.json` per run: git commit, hashes of the tokenizer and shards, config, final metrics.
+- [ ] Export the model to serve as safetensors (weights only); keep `.pt` for resuming training.
+- [ ] Treat a good base checkpoint as fixed: fine-tuning, RAG and serving iterate on top of it.
+
+## Fine-tuning: answering from retrieved passages
+
+A base model asked a question tends to keep writing (more questions, more passage text) instead of
+answering. This stage teaches it the format: passages + question → answer grounded in them.
+
+- [ ] Add special tokens for the parts of a prompt (passages, question, answer) and a template that
+  turns them into one token sequence (lesson 02). The tokenizer currently has only `<|endoftext|>`.
+- [ ] Training data: a reading-comprehension dataset such as SQuAD (passage + question → answer),
+  plus Q&A pairs written from my own documents. Keep the recruiter test questions out of it.
+- [ ] Masked loss: compute the loss only on answer tokens, not on the passages and question (lesson 06).
+- [ ] Training loop that starts from the base checkpoint and writes a separate fine-tuned checkpoint.
+- [ ] Compare base vs fine-tuned on the recruiter test questions, and check general perplexity
+  didn't get much worse.
+
 ## Data: Common Crawl quality
 
 - [ ] **Model-based spam / quality classifier.** The rule filters in `src/data_fetch/filters.py` miss
@@ -19,6 +82,34 @@ website. See [Hosting](#hosting-mac-mini--portfolio-website).
   - [ ] Track kept-rate and drop reasons per WARC in the `stats` Counter.
 - [ ] **URL / domain blocklist.** Drop known spam, adult and gambling domains before downloading
   the body (e.g. the UT1 blocklist used by FineWeb), plus a list of domains we find by hand.
+
+## Recruiter Q&A: corpus and answers
+
+Recruiters ask questions on the portfolio site; answers come from retrieved passages.
+
+Corpus (aim for 10–30 pages of focused writing, not length for its own sake):
+
+- [ ] Write a career history as short, self-contained sections: one role, project or decision
+  each, 100–300 words.
+- [ ] Repeat the context in every section ("At Company X (2022–2024), I built…"), since a
+  retrieved chunk has to make sense on its own.
+- [ ] Include concrete details: numbers, tech stack, my role, tradeoffs made.
+- [ ] Optionally add Q&A pairs for common recruiter questions ("Q: Why did you move from X to Y?").
+- [ ] Add existing writing: project READMEs (including this repo's), design docs, papers, blog
+  posts, and write-ups like the Multi-Agent RAG design answer.
+- [ ] Record each chunk's source (document, section, link) so answers can cite it.
+- [ ] Build a small set of test questions with known answers, to check retrieval finds the right
+  sections.
+
+Answers (show the sources):
+
+- [ ] Return the retrieved passages with every generated answer, from the API to the UI.
+- [ ] In the UI, show the passages next to the answer, labeled with their source, so recruiters
+  can check the facts even when the generated text is weak or wrong.
+- [ ] Say "I don't have that in my notes" when nothing relevant is retrieved, instead of
+  generating an answer anyway.
+- [ ] Optional second mode: a strong open model (e.g. 3–8B, 4-bit) on the Mac mini for recruiter
+  Q&A, using the same retrieval, with the from-scratch model kept as the showcase.
 
 ## Hosting: Mac mini + portfolio website
 
