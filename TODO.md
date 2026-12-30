@@ -28,9 +28,11 @@ plus `phases/11-llm-engineering/06-rag` and `phases/05-nlp-foundations-to-advanc
 
 ## Evaluation
 
-- [ ] Perplexity on a fixed held-out set, the same every run (lesson 10 of the reference repo).
-- [ ] A fixed list of sample prompts, generated with a fixed seed, saved per run to compare by eye.
-- [ ] Code for it in `src/utils/` and a `make eval` target.
+- [x] Perplexity (and bits per byte) on a fixed held-out set, the same every run: `make eval`
+  ([src/utils/evaluate.py](src/utils/evaluate.py)).
+- [x] A fixed list of sample prompts, generated with a fixed seed, saved in each report.
+- [x] `make eval BASELINE=old.json` fails if bits per byte got worse than an earlier report.
+- [ ] Add recruiter test-question accuracy once retrieval exists.
 - [ ] Before each training run, write down the pass/fail thresholds (e.g. val perplexity must beat
   the deployed model; recruiter test questions must reach X% correct). Deploy only if all pass.
 
@@ -100,6 +102,30 @@ Corpus (aim for 10–30 pages of focused writing, not length for its own sake):
 - [ ] Record each chunk's source (document, section, link) so answers can cite it.
 - [ ] Build a small set of test questions with known answers, to check retrieval finds the right
   sections.
+
+Corpus files (templates in `corpus/`, git-ignored except its README; fill in the TODOs):
+
+- [ ] `questions/*.md`: answer the likely recruiter questions (screening, experience, AI/ML,
+  technical deep dives, fit) and write the redirects in `06-off-limits.md`.
+- [ ] `resume.md`: the resume as markdown, since PDF text breaks columns and bullets; keep the
+  PDF for downloads.
+- [ ] `jobs.md`: one page per job covering scope, team, what I owned, results and why I joined
+  and left. The resume gives each job only a couple of lines.
+- [ ] `projects.md`: a write-up per project covering problem, approach, tradeoffs, results,
+  the hardest part and next steps. Include this repo.
+- [ ] `bio.md`: one-sentence summary plus a 150–250 word answer to "tell me about yourself".
+- [ ] `skills.md`: each skill with years, depth and where it was used, plus what I haven't used.
+- [ ] `looking-for.md`: the general version of the cover letter. A company-specific letter
+  would leak one company's name into answers to another.
+- [ ] `evidence.md`: education, publications, talks, writing, certifications, awards, open source.
+- [ ] `links.md`: GitHub, LinkedIn, portfolio, PDF resume, contact and project links, for citations.
+- [ ] Add a `last updated:` date to time-sensitive files (bio, skills, looking-for, logistics)
+  and refresh them, so the bot can say "as of <date>".
+- [ ] `eval.yaml`: test questions worded differently from the corpus, each with
+  `expect: answer | decline | unknown`, must/must-not-include facts and the source file.
+  Wire it into `make eval` once retrieval exists.
+- [ ] Put the bot's rules (third person, decline salary, "I don't know" instead of guessing,
+  cite sources) in the system prompt or chat template, not in the retrieved documents.
 
 Answers (show the sources):
 

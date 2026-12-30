@@ -2,6 +2,7 @@
 .PHONY: help check-uv check-pkg venv install sync-frozen \
 	add add-dev remove remove-dev lock lock-check upgrade upgrade-pkg outdated tree \
 	one-doc tokenizer shards train train-resume train-trial generate generate-trial chat \
+	eval eval-trial \
 	lint format test test-rust clean
 
 UV ?= uv
@@ -112,6 +113,14 @@ generate-trial: ## Same, from the `make train-trial` model
 
 chat: ## Type prompts one at a time (Ctrl-D quits)
 	$(RUN) inference.generate --checkpoint "$(CKPT_DIR)/best.pt" $(ARGS)
+
+##@ Evaluation
+
+eval: ## Perplexity on the val split + fixed samples, saved as eval_best.json (BASELINE=old.json to compare)
+	$(RUN) utils.evaluate --checkpoint "$(CKPT_DIR)/best.pt" $(if $(BASELINE),--baseline "$(abspath $(BASELINE))") $(ARGS)
+
+eval-trial: ## Same, for the `make train-trial` model
+	$(RUN) utils.evaluate --checkpoint "$(TRIAL_DIR)/best.pt" $(if $(BASELINE),--baseline "$(abspath $(BASELINE))") $(ARGS)
 
 ##@ Code quality
 

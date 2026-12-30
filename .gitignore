@@ -221,3 +221,7 @@ __marimo__/
 
 # Downloaded / generated corpus data
 data/
+
+# Personal recruiter corpus (answers stay local)
+corpus/*
+!corpus/README.md
