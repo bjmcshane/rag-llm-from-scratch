@@ -2,7 +2,7 @@
 .PHONY: help check-uv check-pkg venv install sync-frozen \
 	add add-dev remove remove-dev lock lock-check upgrade upgrade-pkg outdated tree \
 	one-doc tokenizer shards train train-resume train-trial generate generate-trial chat \
-	eval eval-trial ask \
+	eval eval-trial ask eval-rag \
 	lint format test test-rust clean
 
 UV ?= uv
@@ -128,6 +128,9 @@ eval-trial: ## Same, for the `make train-trial` model
 ask: ## Top passages for a question: make ask QUESTION="Are you open to remote work?"
 	@test -n "$$QUESTION" || { echo 'QUESTION is required, e.g. QUESTION="What have you built with RAG?"'; exit 1; }
 	$(RUN) rag.ask "$$QUESTION" $(ARGS)
+
+eval-rag: ## Retrieval recall/MRR on corpus/eval.yaml, saved to data/rag/ (BASELINE=old.json to compare)
+	$(RUN) rag.evaluate $(if $(BASELINE),--baseline "$(abspath $(BASELINE))") $(ARGS)
 
 ##@ Code quality
 
