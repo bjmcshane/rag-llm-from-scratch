@@ -32,7 +32,8 @@ plus `phases/11-llm-engineering/06-rag` and `phases/05-nlp-foundations-to-advanc
   ([src/utils/evaluate.py](src/utils/evaluate.py)).
 - [x] A fixed list of sample prompts, generated with a fixed seed, saved in each report.
 - [x] `make eval BASELINE=old.json` fails if bits per byte got worse than an earlier report.
-- [ ] Add recruiter test-question accuracy once retrieval exists.
+- [x] Recruiter test-question retrieval accuracy: `make eval-rag` (recall@k, MRR, unknown
+  rejection), gated with `BASELINE=` like `make eval`.
 - [ ] Before each training run, write down the pass/fail thresholds (e.g. val perplexity must beat
   the deployed model; recruiter test questions must reach X% correct). Deploy only if all pass.
 
@@ -99,7 +100,8 @@ Corpus (aim for 10–30 pages of focused writing, not length for its own sake):
 - [ ] Optionally add Q&A pairs for common recruiter questions ("Q: Why did you move from X to Y?").
 - [ ] Add existing writing: project READMEs (including this repo's), design docs, papers, blog
   posts, and write-ups like the Multi-Agent RAG design answer.
-- [ ] Record each chunk's source (document, section, link) so answers can cite it.
+- [x] Record each chunk's source (file and section) so answers can cite it
+  ([src/rag/chunk.py](src/rag/chunk.py)). Links still to add, from `links.md`.
 - [ ] Build a small set of test questions with known answers, to check retrieval finds the right
   sections.
 
@@ -123,7 +125,8 @@ Corpus files (templates in `corpus/`, git-ignored except its README; fill in the
   and refresh them, so the bot can say "as of <date>".
 - [ ] `eval.yaml`: test questions worded differently from the corpus, each with
   `expect: answer | decline | unknown`, must/must-not-include facts and the source file.
-  Wire it into `make eval` once retrieval exists.
+  Scored by `make eval-rag`; once the corpus is filled in, set the fallback threshold from the
+  score ranges it prints.
 - [ ] Put the bot's rules (third person, decline salary, "I don't know" instead of guessing,
   cite sources) in the system prompt or chat template, not in the retrieved documents.
 
@@ -133,7 +136,8 @@ Answers (show the sources):
 - [ ] In the UI, show the passages next to the answer, labeled with their source, so recruiters
   can check the facts even when the generated text is weak or wrong.
 - [ ] Say "I don't have that in my notes" when nothing relevant is retrieved, instead of
-  generating an answer anyway.
+  generating an answer anyway. (Retrieval side done: `make ask` prints the fallback below the
+  similarity threshold. Still needed in generation and the API.)
 - [ ] Optional second mode: a strong open model (e.g. 3–8B, 4-bit) on the Mac mini for recruiter
   Q&A, using the same retrieval, with the from-scratch model kept as the showcase.
 
@@ -145,8 +149,8 @@ Needed first:
 
 - [ ] **A model worth serving.** The current one (1.3M parameters, 450 training docs) writes nonsense.
   Needs much more data and a larger model, sized to the Mac mini's memory.
-- [ ] **Retrieval** ([src/rag/](src/rag/README.md)): chunk, embed, index, and add the retrieved
-  passages to the prompt.
+- [ ] **Retrieval** ([src/rag/](src/rag/README.md)): chunk, embed and index are done
+  (`make ask`); still need to add the retrieved passages to the generation prompt.
 
 API server:
 

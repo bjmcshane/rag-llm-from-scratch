@@ -12,7 +12,7 @@ whole corpus. [RUST_PYTHON.md](RUST_PYTHON.md) explains the split and the order 
 | [src/data_fetch/](src/data_fetch/) | Downloaders per source; Common Crawl extraction + filters | Common Crawl working, others are stubs |
 | [src/tokenizer/](src/tokenizer/) | Baseline byte-level BPE (Python) + GPT-2 comparison | Baseline working |
 | [src/training/](src/training/) | Small GPT + pretraining loop (PyTorch) | Working on the sample corpus |
-| [src/rag/](src/rag/) | Retrieval index + RAG orchestration | Not started |
+| [src/rag/](src/rag/) | Chunking, bge-small embeddings, vector search, retrieval eval | Retrieval working; not yet wired into generation |
 | [src/inference/](src/inference/) | KV-cached generation, sampling, streaming CLI | Generation working, serving not started |
 | [src/utils/](src/utils/) | Eval (perplexity, bits per byte, fixed samples) | Eval working |
 | [rust/](rust/) | Rust crates exposed to Python via PyO3 + maturin | `dedup` working |
@@ -37,6 +37,8 @@ make install
 | `make train-resume STEPS=6000` | Continue the last run up to 6000 total steps |
 | `make generate PROMPT="..."`, `make chat` | One prompt, or an interactive prompt |
 | `make eval`, `make eval BASELINE=old.json` | Score `best.pt` on the val split; with a baseline, fail if it got worse |
+| `make ask QUESTION="..."` | Top passages from `corpus/` for a question, with sources and scores |
+| `make eval-rag` | Retrieval recall and MRR on `corpus/eval.yaml` |
 
 Extra flags go through `ARGS`: `make generate ARGS="--temperature 0"`. Dependencies are managed with
 `make add PKG=...`, `remove`, `upgrade`, `outdated` and `lock-check`.
