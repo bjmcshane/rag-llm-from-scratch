@@ -71,4 +71,23 @@ Generate text from the trained checkpoint (omit `--prompt` for an interactive pr
 uv run --directory src python -m inference.generate --prompt "The history of"
 ```
 
+## Pretrained models and downloads
+
+The tokenizer and GPT are built from scratch and don't use Hugging Face. The one pretrained model
+pulled from the Hugging Face Hub is the retrieval embedder.
+
+| Where | What | Links |
+|---|---|---|
+| [src/rag/embed.py](src/rag/embed.py) | `from transformers import AutoModel, AutoTokenizer` | [transformers docs](https://huggingface.co/docs/transformers), [GitHub](https://github.com/huggingface/transformers) |
+| [src/rag/embed.py](src/rag/embed.py) | `AutoTokenizer.from_pretrained(...)` / `AutoModel.from_pretrained(...)` download and cache the model | [Auto classes / `from_pretrained`](https://huggingface.co/docs/transformers/model_doc/auto) |
+| [src/rag/embed.py](src/rag/embed.py) | `DEFAULT_MODEL = "BAAI/bge-small-en-v1.5"` (33M params, 384 dims, ~130 MB) | [Model card](https://huggingface.co/BAAI/bge-small-en-v1.5), [FlagEmbedding (GitHub)](https://github.com/FlagOpen/FlagEmbedding), [BGE paper (C-Pack)](https://arxiv.org/abs/2309.07597) |
+| `~/.cache/huggingface/hub/` | Where downloaded weights are stored (outside the repo) | [Hub cache docs](https://huggingface.co/docs/huggingface_hub/guides/manage-cache) |
+
+Other downloads that are not from Hugging Face:
+
+| Where | What | Links |
+|---|---|---|
+| [src/data_fetch/filters.py](src/data_fetch/filters.py) | `fast_langdetect`: fastText `lid.176` language ID. The small model ships in the package; the large one downloads from `dl.fbaipublicfiles.com`. | [fastText language ID](https://fasttext.cc/docs/en/language-identification.html), [fast-langdetect (GitHub)](https://github.com/LlmKira/fast-langdetect) |
+| [pyproject.toml](pyproject.toml) | `tokenizers` and `tiktoken`: listed as reference tokenizers to benchmark against; not imported yet. `tiktoken` downloads its files from OpenAI. | [tokenizers docs](https://huggingface.co/docs/tokenizers), [tiktoken (GitHub)](https://github.com/openai/tiktoken) |
+
 Open work is tracked in [TODO.md](TODO.md).

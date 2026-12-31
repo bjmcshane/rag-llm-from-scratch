@@ -11,7 +11,9 @@ make eval-rag                                      # score corpus/eval.yaml
 make eval-rag BASELINE=old.json                    # fail if recall or unknown rejection got worse
 ```
 
-The first run downloads the embedding model (~130 MB) into `~/.cache/huggingface`.
+The first run downloads the embedding model (~130 MB) into `~/.cache/huggingface`. Every
+pretrained model and download the repo uses, with links, is listed in the
+[root README](../../README.md#pretrained-models-and-downloads).
 
 ## Files
 
