@@ -1,8 +1,36 @@
-"""Tests for chunking, and the corpus loader."""
+"""Tests for chunking, the index and retrieval, with a word-hashing stand-in for bge."""
 
+import re
+import zlib
+
+import numpy as np
 import pytest
 
+from rag.ask import FALLBACK, retrieve
 from rag.chunk import chunk_markdown, load_corpus
+from rag.embed import normalize
+from rag.index import Index, load_or_build
+
+STOP = {"the", "a", "an", "is", "are", "you", "your", "what", "do", "of", "to", "in", "and", "with"}
+
+
+class WordEmbedder:
+    """Bag of words hashed into 512 dims: texts sharing words score high, others near 0."""
+
+    name = "test-words"
+
+    def __init__(self):
+        self.calls = 0
+
+    def encode(self, texts, is_query=False):
+        self.calls += 1
+        out = np.zeros((len(texts), 512), dtype=np.float32)
+        for i, t in enumerate(texts):
+            for w in re.findall(r"[a-z]+", t.lower()):
+                if w not in STOP:
+                    out[i, zlib.crc32(w.encode()) % 512] += 1
+        return normalize(out + 1e-6)
+
 
 JOBS = """# Jobs
 
@@ -136,3 +164,46 @@ def test_empty_subsections_are_removed_from_a_chunk():
     md = "# P\n\n## Thing\n\n- **Role:** Solo\n\n### Problem\n\nTODO\n\n### Results\n\nIt worked.\n"
     (chunk,) = chunk_markdown(md, "p.md")
     assert chunk.text == "P > Thing\n\n- **Role:** Solo\n\n### Results\n\nIt worked."
+
+
+# --- index ------------------------------------------------------------------------------------
+
+
+def test_search_ranks_the_matching_passage_first(corpus):
+    emb = WordEmbedder()
+    index = Index.build(load_corpus(corpus), emb)
+    r = retrieve("Would they consider remote or hybrid work?", index, emb, k=2, threshold=0.2)
+    assert r.covered
+    assert r.hits[0].chunk.heading == "Are you open to remote work?"
+    assert r.hits[0].score >= r.hits[1].score
+
+
+def test_unrelated_question_falls_below_threshold(corpus):
+    emb = WordEmbedder()
+    index = Index.build(load_corpus(corpus), emb)
+    r = retrieve("Favorite pizza topping?", index, emb, threshold=0.2)
+    assert not r.covered and FALLBACK
+
+
+def test_index_cache_reused_until_corpus_changes(corpus, tmp_path):
+    emb = WordEmbedder()
+    idx_dir = tmp_path / "index"
+    first, rebuilt = load_or_build(emb, corpus, idx_dir)
+    assert rebuilt
+    calls = emb.calls
+    again, rebuilt = load_or_build(emb, corpus, idx_dir)
+    assert not rebuilt and emb.calls == calls
+    np.testing.assert_array_equal(first.vectors, again.vectors)
+    assert again.chunks == first.chunks
+
+    (corpus / "bio.md").write_text("# Bio\n\n## Summary\n\nAlex is an ML engineer.\n")
+    changed, rebuilt = load_or_build(emb, corpus, idx_dir)
+    assert rebuilt and len(changed.chunks) == len(first.chunks) + 1
+
+
+def test_query_with_a_different_model_is_refused(corpus):
+    emb = WordEmbedder()
+    index = Index.build(load_corpus(corpus), emb)
+    index.model_name = "other-model"
+    with pytest.raises(ValueError, match="other-model"):
+        retrieve("remote?", index, emb)

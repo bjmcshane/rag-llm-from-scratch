@@ -2,7 +2,7 @@
 .PHONY: help check-uv check-pkg venv install sync-frozen \
 	add add-dev remove remove-dev lock lock-check upgrade upgrade-pkg outdated tree \
 	one-doc tokenizer shards train train-resume train-trial generate generate-trial chat \
-	eval eval-trial \
+	eval eval-trial ask \
 	lint format test test-rust clean
 
 UV ?= uv
@@ -19,8 +19,9 @@ TRIAL_DIR := $(CURDIR)/data/checkpoints/trial
 N_DOCS ?= 500
 VOCAB ?= 4096
 PROMPT ?= The history of
+QUESTION ?=
 ARGS ?=
-export PROMPT  # recipes read it as $$PROMPT, so quotes in a prompt can't break the command
+export PROMPT QUESTION  # recipes read them as $$PROMPT / $$QUESTION, so quotes can't break the command
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} \
@@ -121,6 +122,12 @@ eval: ## Perplexity on the val split + fixed samples, saved as eval_best.json (B
 
 eval-trial: ## Same, for the `make train-trial` model
 	$(RUN) utils.evaluate --checkpoint "$(TRIAL_DIR)/best.pt" $(if $(BASELINE),--baseline "$(abspath $(BASELINE))") $(ARGS)
+
+##@ Retrieval (recruiter Q&A over corpus/)
+
+ask: ## Top passages for a question: make ask QUESTION="Are you open to remote work?"
+	@test -n "$$QUESTION" || { echo 'QUESTION is required, e.g. QUESTION="What have you built with RAG?"'; exit 1; }
+	$(RUN) rag.ask "$$QUESTION" $(ARGS)
 
 ##@ Code quality
 
