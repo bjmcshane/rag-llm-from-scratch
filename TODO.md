@@ -178,3 +178,16 @@ Portfolio website:
 
 - [ ] Add a backend route that forwards to the API, and a chat UI that shows text as it streams in.
 - [ ] Show a clear "offline" message when the Mac mini can't be reached.
+
+Hugging Face (publishing and a backup host):
+
+- [ ] Publish the from-scratch model to the Hugging Face Hub: safetensors weights, the tokenizer
+  file and config, and a model card (YAML metadata for license and tags, then architecture,
+  training data, eval numbers from `make eval`, limitations). Push with `huggingface_hub`
+  (`HfApi().upload_folder`), and pin the commit in the card.
+- [ ] Publish only base or fine-tuned checkpoints that pass the eval gate, never the personal
+  corpus or the retrieval index built from it.
+- [ ] A Hugging Face Space (Gradio, free CPU tier) as a fallback demo for when the Mac mini is
+  down: same retrieval and model. A public Space's files are public, so keep the corpus in a
+  private dataset repo and fetch it at startup with a token stored as a Space secret.
+  Link it from the portfolio's "offline" message.
